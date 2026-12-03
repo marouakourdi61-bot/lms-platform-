@@ -1,8 +1,8 @@
 
 import { Outlet } from "react-router-dom";
 
-import Header from "../components/dashboard/Header";
-import Sidebar from "../components/dashboard/Sidebar";
+import Header from "../components/shared/Header";
+import Sidebar from "../features/learner/components/Sidebar";
 import DashboardLayout from "../layouts/DashboardLayout";
 
 function Dashboard({ user, onLogout }) {
