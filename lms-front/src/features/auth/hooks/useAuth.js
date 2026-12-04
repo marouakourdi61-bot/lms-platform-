@@ -1,9 +1,7 @@
-import { useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
 
 import {
   loginUser,
-  restoreSession,
   logout,
 } from "../authSlice";
 
@@ -14,11 +12,6 @@ const useAuth = () => {
     (state) => state.auth
   );
 
-  useEffect(() => {
-    dispatch(restoreSession());
-  }, [dispatch]);
-
-  
   const handleLogin = (data) => {
     return dispatch(loginUser(data)).unwrap();
   };
