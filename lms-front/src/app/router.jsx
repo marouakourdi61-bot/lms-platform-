@@ -13,135 +13,84 @@ import AdminCoursesPage from "../pages/admin/AdminCoursesPage";
 import AdminCourseFormPage from "../pages/admin/AdminCourseFormPage";
 
 import { useAuth } from "../features/auth/hooks/useAuth";
+import ProtectedRoute from "./ProtectedRoute";
+import { useEffect } from "react";
+import { useDispatch } from "react-redux";
+import { restoreSession } from "../features/auth/authSlice";
 
 
 function AppRouter() {
+
+  const dispatch = useDispatch();
+
+  useEffect(() => {
+    dispatch(restoreSession());
+  }, [dispatch]);
+
   const { user, token, loading, handleLogin, logout } = useAuth();
 
   if (loading) {
     return <p>Loading...</p>;
   }
 
-  if (!user) {
-    return (
-      <Routes>
-        <Route
-          path="/login"
-          element={<Login onLogin={handleLogin} />}
-        />
-        <Route
-          path="*"
-          element={<Navigate to="/login" replace />}
-        />
-      </Routes>
-    );
-  }
-
-  const isAdmin = user.role === "admin";
-
-  const dashboardPath = isAdmin
-    ? "/admin/dashboard"
-    : "/learner/dashboard";
-
   return (
     <Routes>
       <Route
-        path="/"
-        element={<Navigate to={dashboardPath} replace />}
+        path="/login"
+        element={
+          user ? (
+            <Navigate
+              to={user.role === "admin" ? "/admin/dashboard" : "/learner/dashboard"}
+              replace
+            />
+          ) : (
+            <Login onLogin={handleLogin} />
+          )
+        }
       />
 
-      <Route
-        path="/login"
-        element={<Navigate to={dashboardPath} replace />}
-      />
+      <Route path="/" element={<Navigate to="/login" replace />} />
 
       {/* Admin Routes */}
       <Route
         path="/admin"
         element={
-          isAdmin ? (
+          <ProtectedRoute allowedRoles={["admin"]}>
             <AdminDashboard
               user={user}
               token={token}
               onLogout={logout}
             />
-          ) : (
-            <Navigate to={dashboardPath} replace />
-          )
+          </ProtectedRoute>
         }
       >
-        <Route
-          index
-          element={<Navigate to="dashboard" replace />}
-        />
-
-        <Route
-          path="dashboard"
-          element={<AdminOverviewPage />}
-        />
-
-        <Route
-          path="users"
-          element={<AdminUsersPage />}
-        />
-
-        <Route
-          path="courses"
-          element={<AdminCoursesPage />}
-        />
-
-        <Route
-          path="courses/new"
-          element={<AdminCourseFormPage />}
-        />
-
-        <Route
-          path="courses/:courseId/edit"
-          element={<AdminCourseFormPage />}
-        />
+        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="dashboard" element={<AdminOverviewPage />} />
+        <Route path="users" element={<AdminUsersPage />} />
+        <Route path="courses" element={<AdminCoursesPage />} />
+        <Route path="courses/new" element={<AdminCourseFormPage />} />
+        <Route path="courses/:courseId/edit" element={<AdminCourseFormPage />} />
       </Route>
 
       {/* Learner Routes */}
       <Route
         path="/learner"
         element={
-          !isAdmin ? (
-            <Dashboard
-              user={user}
-              onLogout={logout}
-            />
-          ) : (
-            <Navigate to={dashboardPath} replace />
-          )
+          <ProtectedRoute allowedRoles={["learner", "trainer"]}>
+            <Dashboard user={user} onLogout={logout} />
+          </ProtectedRoute>
         }
       >
-        <Route
-          index
-          element={<Navigate to="dashboard" replace />}
-        />
-
+        <Route index element={<Navigate to="dashboard" replace />} />
         <Route
           path="dashboard"
-          element={
-            <DashboardContent user={user} token={token} />
-          }
+          element={<DashboardContent user={user} token={token} />}
         />
-
-        <Route
-          path="courses"
-          element={<Courses token={token} />}
-        />
-
-        <Route
-          path="my-courses"
-          element={<MyCourses token={token} />}
-        />
+        <Route path="courses" element={<Courses token={token} />} />
+        <Route path="my-courses" element={<MyCourses token={token} />} />
       </Route>
 
-      <Route
-        path="*"
-        element={<Navigate to={dashboardPath} replace />}
-      />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
